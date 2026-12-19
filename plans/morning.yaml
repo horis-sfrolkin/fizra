@@ -1,0 +1,39 @@
+# План зарядки. Открывается по умолчанию; другой план из этой папки — адресом ?plan=<имя файла>.
+#
+# name      — название зарядки
+# prepare   — секунд на подготовку перед первым упражнением (по умолчанию 5)
+# rest      — пауза между упражнениями, секунды (по умолчанию 10)
+# exercises — упражнения по порядку:
+#   exercise — имя файла из src/exercises без расширения
+#   seconds  — сколько секунд выполнять
+#   rest     — своя пауза перед этим упражнением (необязательно)
+#   period   — своя длительность одного повтора, секунды (необязательно)
+#   name     — своё название (необязательно)
+
+name: Утренняя зарядка
+rest: 10
+exercises:
+  - exercise: jacks
+    seconds: 30
+  - exercise: squat_circles
+    seconds: 30
+  - exercise: bends
+    seconds: 30
+  - exercise: squats
+    seconds: 40
+  - exercise: pushups
+    seconds: 30
+  - exercise: fish
+    seconds: 30
+  - exercise: pushups_twist
+    seconds: 40
+  - exercise: plank
+    seconds: 30
+  - exercise: turkish_squats
+    seconds: 45
+  - exercise: situps
+    seconds: 40
+  - exercise: letter_m_right
+    seconds: 30
+  - exercise: letter_m_left
+    seconds: 30

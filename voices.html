@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fizra — голоса</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #10141c; color: #f2f4f8;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 24px; }
+    p, label { color: #8fa3c0; }
+    textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border-radius: 8px;
+      border: 0; background: #1b222e; color: inherit; }
+    .row { display: flex; gap: 16px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+    input[type=range] { width: 180px; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 6px 0;
+      background: #1b222e; border-radius: 10px; }
+    li.current { outline: 2px solid #2f9e62; }
+    .name { flex: 1; color: #f2f4f8; }
+    .meta { font-size: 13px; color: #8fa3c0; }
+    button { font: inherit; color: inherit; background: #2f9e62; border: 0; border-radius: 8px;
+      padding: 8px 16px; cursor: pointer; }
+    button:hover { background: #38b671; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Голоса диктора</h1>
+  <p>Здесь перечислены голоса, которые есть в этом браузере. Список зависит от браузера и системы:
+    в другом браузере он будет другим. Зелёной рамкой отмечен голос, который сейчас выбирает приложение.</p>
+
+  <textarea id="text" rows="2">Приготовьтесь. Приседания. Осталось 10 секунд. Зарядка окончена.</textarea>
+
+  <div class="row">
+    <label>Высота <input type="range" id="pitch" min="0.5" max="2" step="0.05" value="1"> <span id="pitchValue"></span></label>
+    <label>Темп <input type="range" id="rate" min="0.5" max="2" step="0.05" value="1.1"> <span id="rateValue"></span></label>
+    <label><input type="checkbox" id="all"> показать голоса всех языков</label>
+  </div>
+
+  <ul id="list"></ul>
+  <p id="empty" hidden>Русских голосов в этом браузере нет.</p>
+</main>
+
+<script>
+  // Тот же порядок предпочтения, что и в src/voice.ts.
+  const PREFERENCE = [/google/i, /premium|улучшен|enhanced|natural|neural/i, /milena|милена/i];
+  const $ = (id) => document.getElementById(id);
+  const isRussian = (v) => v.lang.replace('_', '-').startsWith('ru');
+
+  function currentVoice(voices) {
+    const russian = voices.filter(isRussian);
+    for (const pattern of PREFERENCE) {
+      const voice = russian.find((v) => pattern.test(v.name));
+      if (voice) return voice;
+    }
+    return russian[0];
+  }
+
+  function speak(voice) {
+    speechSynthesis.cancel();
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance($('text').value);
+      u.voice = voice;
+      u.lang = voice.lang;
+      u.pitch = Number($('pitch').value);
+      u.rate = Number($('rate').value);
+      speechSynthesis.speak(u);
+    }, 250);
+  }
+
+  function render() {
+    $('pitchValue').textContent = $('pitch').value;
+    $('rateValue').textContent = $('rate').value;
+    const voices = speechSynthesis.getVoices();
+    const current = currentVoice(voices);
+    const shown = $('all').checked ? voices : voices.filter(isRussian);
+    const list = $('list');
+    list.textContent = '';
+    for (const voice of shown) {
+      const li = document.createElement('li');
+      if (voice === current) li.className = 'current';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = voice.name;
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = `${voice.lang} · ${voice.localService ? 'на устройстве' : 'через интернет'}`;
+      const button = document.createElement('button');
+      button.textContent = 'Прослушать';
+      button.addEventListener('click', () => speak(voice));
+      li.append(name, meta, button);
+      list.append(li);
+    }
+    $('empty').hidden = shown.length > 0;
+  }
+
+  speechSynthesis.addEventListener('voiceschanged', render);
+  for (const id of ['pitch', 'rate', 'all']) $(id).addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>

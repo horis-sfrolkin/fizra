@@ -1,0 +1,140 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #10141c;
+  color: #f2f4f8;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hud-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: max(16px, env(safe-area-inset-top)) 20px 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.phase {
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8fa3c0;
+}
+
+.phase.work { color: #6ee7a0; }
+.phase.rest { color: #ffc861; }
+
+.title {
+  font-size: clamp(26px, 5vw, 44px);
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.next {
+  font-size: 15px;
+  color: #8fa3c0;
+  margin-top: 4px;
+  min-height: 1.3em;
+}
+
+.timer {
+  position: fixed;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: clamp(56px, 13vw, 140px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+}
+
+.timer.ending { color: #ff7a6b; }
+
+.program {
+  position: fixed;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 10px 14px 10px 34px;
+  max-height: 60vh;
+  overflow: auto;
+  background: rgba(16, 20, 28, 0.6);
+  border-radius: 12px;
+  font-size: 14px;
+  color: #8fa3c0;
+}
+
+.program li { padding: 3px 0; }
+.program li.done { text-decoration: line-through; opacity: 0.55; }
+.program li.current { color: #f2f4f8; font-weight: 600; }
+.program span { margin-left: 8px; opacity: 0.7; }
+
+.hud-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 20px max(16px, env(safe-area-inset-bottom));
+}
+
+.bar {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0;
+  background: #6ee7a0;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+button {
+  font: inherit;
+  font-size: 18px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 18px;
+  cursor: pointer;
+}
+
+button:hover { background: rgba(255, 255, 255, 0.18); }
+button.primary { background: #2f9e62; min-width: 160px; font-weight: 600; }
+button.primary:hover { background: #38b671; }
+button.off { opacity: 0.45; }
+
+@media (max-width: 640px) {
+  .program { display: none; }
+  .timer { top: auto; bottom: 120px; right: 50%; transform: translateX(50%); }
+}
+
+/* Просмотр одного упражнения (?exercise=...): только человечек и название. */
+.preview .timer,
+.preview .program,
+.preview .hud-bottom { display: none; }
