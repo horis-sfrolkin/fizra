@@ -4,7 +4,7 @@ import { BONES, JOINTS, type Joint, type Pose, type Prop } from './skeleton';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Цвета человечка: обычные и серые на время отдыха, когда он только показывает следующее упражнение. */
+/** Цвета человечка: обычные и серые на время отдыха, когда он просто стоит. */
 const COLORS = { body: 0x5fb4ff, head: 0xffc861, restBody: 0x8a93a0, restHead: 0xb3b9c3 };
 
 /** Вертикальный угол обзора камеры на широком экране, градусы. */
@@ -130,7 +130,7 @@ export class FigureView {
 
     // Камера неподвижна; расстояние подобрано так, чтобы в кадр помещались и упражнения лёжа,
     // и подтягивания на перекладине.
-    this.camera.position.set(2.15, 1.5, 2.97);
+    this.camera.position.set(2.72, 1.5, 2.45);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.target.set(0, 0.9, 0);
     this.controls.enablePan = false;

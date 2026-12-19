@@ -1,0 +1,41 @@
+# Зарядка из упражнений стоя, без пола и перекладины. Открывается адресом ?plan=standing.
+# Поля описаны в начале файла morning.yaml.
+
+name: Зарядка стоя
+rest: 3
+exercises:
+  - exercise: knees_up
+    seconds: 30
+
+  - exercise: side_kicks
+    seconds: 30
+
+  - exercise: twists
+    seconds: 30
+
+  - exercise: rowing
+    seconds: 30
+
+  - exercise: butt_kicks
+    seconds: 30
+
+  - exercise: knee_elbow_twist
+    seconds: 30
+
+  - exercise: ankle_claps
+    seconds: 30
+
+  - exercise: side_knee_elbow_left
+    seconds: 15
+  - exercise: side_knee_elbow_right
+    rest: 0
+    seconds: 15
+
+  - exercise: knees_boxing
+    seconds: 30
+
+  - exercise: step_arms_up
+    seconds: 30
+
+  - exercise: arm_circles_cross_step
+    seconds: 30

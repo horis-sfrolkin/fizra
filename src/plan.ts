@@ -69,7 +69,8 @@ export function loadPlan(id: string): Plan {
     throw new Error(`План "${id}": нужен непустой список exercises`);
   }
   const rest = raw.rest === undefined ? 10 : pause(raw.rest, `План "${id}", rest`);
-  const prepare = raw.prepare === undefined ? 5 : pause(raw.prepare, `План "${id}", prepare`);
+  // Перед первым упражнением паузы нет, если план не задаёт подготовку явно.
+  const prepare = raw.prepare === undefined ? 0 : pause(raw.prepare, `План "${id}", prepare`);
 
   const items = raw.exercises.map((it: Record<string, unknown>, i: number): PlanItem => {
     const where = `План "${id}", упражнение ${i + 1}`;

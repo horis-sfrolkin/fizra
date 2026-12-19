@@ -75,7 +75,7 @@ html, body {
   top: max(12px, env(safe-area-inset-top));
   margin: 0;
   padding: 10px 14px 10px 34px;
-  max-width: 270px;
+  max-width: 350px;
   /* Вся высота экрана до полосы прогресса и кнопки внизу. */
   max-height: calc(100vh - max(12px, env(safe-area-inset-top)) - 96px);
   /* Длинный список прокручивается, но полоса прокрутки не показывается никогда. */
@@ -142,13 +142,13 @@ button.primary { background: #2f9e62; min-width: 160px; font-weight: 600; }
 button.primary:hover { background: #38b671; }
 
 /* На широком экране название стоит по центру между списком упражнений слева и таймером справа. */
-@media (min-width: 900px) {
-  .hud-top { padding-left: 300px; padding-right: 300px; }
+@media (min-width: 1100px) {
+  .hud-top { padding-left: 380px; padding-right: 380px; }
 }
 
 /* На узком экране название занимает всю ширину, а список и общее время стоят под ним. */
-@media (max-width: 899px) {
-  .program { top: 92px; left: 8px; max-width: 58vw; max-height: calc(100vh - 92px - 96px); font-size: 13px; }
+@media (max-width: 1099px) {
+  .program { top: 92px; left: 8px; max-width: 66vw; max-height: calc(100vh - 92px - 96px); font-size: 13px; }
   .total { top: 92px; right: 12px; }
   .timer { font-size: 36px; }
 }

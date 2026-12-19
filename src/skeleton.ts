@@ -112,6 +112,11 @@ export interface PoseSpec {
   /** Линия таза: от центра таза к левому бедру, по умолчанию [0, 0, 1]. */
   hips?: Vec3;
   /**
+   * Сдвиг таза от его обычного места, метры: нужен, когда человечек шагает и опорная ступня должна
+   * остаться на месте (см. keepFoot). Действует при привязке anchor: none; высоту задаёт пол.
+   */
+  pelvis?: Vec3;
+  /**
    * Правая сторона, если она отличается от левой. Направления здесь настоящие, без зеркального отражения;
    * чего нет — берётся зеркально с левой стороны.
    */
@@ -157,7 +162,7 @@ export function buildPose(spec: PoseSpec): Pose {
     ankleR: right.shin ?? (right.thigh ? thighR : mirror(spec.shin ?? thigh)),
     toeR: right.foot ?? mirror(foot),
   };
-  const pose = { pelvis: [0, 0, 0] } as Pose;
+  const pose = { pelvis: spec.pelvis ?? [0, 0, 0] } as Pose;
   for (const [from, to, len] of BONES) {
     const d = norm(dirs[to]);
     const p = pose[from];

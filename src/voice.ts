@@ -2,6 +2,13 @@
 // Звук — необязательная часть: любая его ошибка не должна останавливать зарядку.
 
 let audio: AudioContext | undefined;
+let muted = false;
+
+/** Отключает весь звук — и голос, и сигналы — до конца работы страницы. */
+export function muteSound(): void {
+  muted = true;
+  stopSpeech();
+}
 
 function quietly(action: () => void): void {
   try {
@@ -37,6 +44,7 @@ export function stopSpeech(): void {
 
 /** Вызывать из обработчика нажатия: браузеры разрешают звук только после действия пользователя. */
 export function unlockSound(): void {
+  if (muted) return;
   quietly(() => {
     if (!audio) {
       audio = new AudioContext();
@@ -60,6 +68,7 @@ let pending: number | undefined;
  */
 export function say(text: string, delay = 0): void {
   clearTimeout(pending);
+  if (muted) return;
   quietly(() => {
     const synth = window.speechSynthesis;
     if (!synth) return;
@@ -85,7 +94,7 @@ export function say(text: string, delay = 0): void {
 }
 
 export function beep(high = false): void {
-  if (!audio) return;
+  if (muted || !audio) return;
   const ctx = audio;
   quietly(() => {
     const osc = ctx.createOscillator();

@@ -72,6 +72,7 @@ export function mirrorPose(spec: PoseSpec): PoseSpec {
     // Линии плеч и таза направлены к левой стороне, которая теперь была правой.
     shoulders: spec.shoulders && [-spec.shoulders[0], -spec.shoulders[1], spec.shoulders[2]],
     hips: spec.hips && [-spec.hips[0], -spec.hips[1], spec.hips[2]],
+    pelvis: opt(spec.pelvis),
     // Новая левая сторона — отражение прежней правой (а если та не задавалась, она и так была зеркальной).
     upperArm: r.upperArm ? flip(r.upperArm) : spec.upperArm,
     forearm: r.forearm ? flip(r.forearm) : r.upperArm ? undefined : spec.forearm,
@@ -87,4 +88,22 @@ export function mirrorPose(spec: PoseSpec): PoseSpec {
       foot: flip(spec.foot ?? DEFAULT_LIMBS.foot),
     },
   };
+}
+
+/** Поворачивает направление вокруг вертикали на угол angle (радианы); положительный угол — влево. */
+export function turnDir(v: Vec3, angle: number): Vec3 {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return [v[0] * cos - v[2] * sin, v[1], v[0] * sin + v[2] * cos];
+}
+
+/**
+ * Сдвигает таз позы так, чтобы ступня side (L или R) стояла там же, где в позе ref: для шагов,
+ * в которых опорная нога остаётся на месте, а тело переносится. Работает при привязке anchor: none.
+ */
+export function keepFoot(spec: PoseSpec, side: 'L' | 'R', ref: PoseSpec): PoseSpec {
+  const at = buildPose(ref)[`ankle${side}`];
+  const now = buildPose({ ...spec, pelvis: undefined })[`ankle${side}`];
+  // Построенные позы — в координатах сцены, где ось z направлена вправо, а в описании позы — влево.
+  return { ...spec, pelvis: [at[0] - now[0], 0, now[2] - at[2]] };
 }

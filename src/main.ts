@@ -1,7 +1,7 @@
 import { FigureView } from './figure';
 import { loadPlan, singleExercisePlan, type Plan } from './plan';
-import { samplePose, type Exercise } from './skeleton';
-import { beep, say, stopSpeech, unlockSound } from './voice';
+import { buildPose, samplePose, type Exercise } from './skeleton';
+import { beep, muteSound, say, stopSpeech, unlockSound } from './voice';
 
 interface Step {
   kind: 'rest' | 'work';
@@ -22,10 +22,11 @@ function fail(title: string, error: unknown, hint?: string): never {
 
 // Адрес ?plan=<имя> запускает зарядку plans/<имя>.yaml.
 // Адрес ?exercise=<имя> показывает одно упражнение src/exercises/<имя>.ts по кругу, без таймера;
-// &speed=0.5 замедляет его вдвое.
+// &speed=0.5 замедляет его вдвое. Параметр mute отключает голос и сигналы.
 const params = new URLSearchParams(location.search);
 const previewId = params.get('exercise');
 const previewSpeed = Number(params.get('speed')) || 1;
+if (params.has('mute') && params.get('mute') !== '0') muteSound();
 
 let program: Plan;
 try {
@@ -205,13 +206,20 @@ function draw(): void {
     setClass(li, finished || i < step.item ? 'done' : started && i === step.item ? 'current' : '');
   });
 
-  // До старта и во время отдыха человечек показывает предстоящее упражнение.
   const ex = step.exercise;
-  // Цветной человечек — только пока упражнение выполняется; до старта, на паузе, в отдыхе и после
-  // окончания он серый. В режиме просмотра одного упражнения он цветной всегда.
+  // Цветной человечек — только пока упражнение выполняется. До старта, на паузе, в отдыхе и после
+  // окончания он серый и просто стоит ровно, без движений и без предметов упражнения.
+  // В режиме просмотра одного упражнения он цветной всегда.
   const resting = previewId === null && (!running || step.kind === 'rest');
-  view.render(samplePose(ex, (animTime / ex.period) % 1), ex.props, resting);
+  if (resting) view.render(STANDING, undefined, true);
+  else view.render(samplePose(ex, (animTime / ex.period) % 1), ex.props, false);
 }
+
+/** Человечек стоит ровно, руки опущены: так он выглядит, пока упражнение не выполняется. */
+const STANDING = samplePose(
+  { id: 'standing', name: '', period: 1, anchor: 'feet', keyframes: [{ t: 0, pose: buildPose({}) }] },
+  0,
+);
 
 let last = performance.now();
 function frame(now: number): void {
