@@ -2,38 +2,68 @@
 #
 # name      — название зарядки
 # prepare   — секунд на подготовку перед первым упражнением (по умолчанию 5)
-# rest      — пауза между упражнениями, секунды (по умолчанию 10)
+# rest      — общая пауза перед упражнением, секунды (по умолчанию 10); действует там,
+#             где у упражнения нет своей
 # exercises — упражнения по порядку:
 #   exercise — имя файла из src/exercises без расширения
 #   seconds  — сколько секунд выполнять
-#   rest     — своя пауза перед этим упражнением (необязательно)
+#   rest     — своя пауза только перед этим упражнением вместо общей; 0 — без паузы (необязательно)
 #   period   — своя длительность одного повтора, секунды (необязательно)
 #   name     — своё название (необязательно)
 
 name: Утренняя зарядка
-rest: 10
+rest: 5
 exercises:
-  - exercise: jacks
-    seconds: 30
   - exercise: squat_circles
-    seconds: 30
-  - exercise: bends
-    seconds: 30
-  - exercise: squats
-    seconds: 40
-  - exercise: pushups
-    seconds: 30
+    seconds: 90
+
   - exercise: fish
-    seconds: 30
-  - exercise: pushups_twist
-    seconds: 40
-  - exercise: plank
-    seconds: 30
-  - exercise: turkish_squats
-    seconds: 45
+    seconds: 90
+
+  - exercise: pushups
+    seconds: 90
+
+  - exercise: horseman
+    seconds: 90
+
   - exercise: situps
-    seconds: 40
+    seconds: 90
+
   - exercise: letter_m_right
-    seconds: 30
+    seconds: 45
   - exercise: letter_m_left
+    seconds: 45
+
+  - exercise: turkish_squats
+    seconds: 90
+
+  - exercise: plank
+    seconds: 90
+
+  - exercise: heron_right
+    seconds: 45
+  - exercise: heron_left
+    seconds: 45
+
+  - exercise: squats
+    seconds: 45
+
+  - exercise: pushups_twist
+    seconds: 90
+
+  - exercise: side_plank_right_swings
+    seconds: 25
+  - exercise: side_plank_right
+    rest: 0
+    seconds: 20
+
+  - exercise: side_plank_left_swings
+    seconds: 25
+  - exercise: side_plank_left
+    rest: 0
+    seconds: 20
+
+  - exercise: pullups
     seconds: 30
+  - exercise: horseman
+    seconds: 60

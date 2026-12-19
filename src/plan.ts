@@ -25,7 +25,7 @@ export interface PlanItem {
   exercise: Exercise;
   /** Сколько секунд выполнять. */
   seconds: number;
-  /** Пауза перед упражнением, секунды. */
+  /** Пауза перед упражнением, секунды; 0 — без паузы. */
   rest: number;
 }
 
@@ -50,6 +50,14 @@ export function singleExercisePlan(id: string): Plan {
   return { name: 'Просмотр упражнения', items: [{ exercise: { ...def, id }, seconds: 1, rest: 1 }] };
 }
 
+/** Пауза: число секунд, ноль означает "без паузы". */
+const pause = (value: unknown, what: string): number => {
+  if (typeof value !== 'number' || !(value >= 0)) {
+    throw new Error(`${what}: нужно число секунд не меньше нуля, а указано "${value}"`);
+  }
+  return value;
+};
+
 /** Читает и проверяет план зарядки plans/<id>.yaml. */
 export function loadPlan(id: string): Plan {
   const text = plans.get(id);
@@ -60,8 +68,8 @@ export function loadPlan(id: string): Plan {
   if (!Array.isArray(raw.exercises) || raw.exercises.length === 0) {
     throw new Error(`План "${id}": нужен непустой список exercises`);
   }
-  const rest = raw.rest === undefined ? 10 : seconds(raw.rest, `План "${id}", rest`);
-  const prepare = raw.prepare === undefined ? 5 : seconds(raw.prepare, `План "${id}", prepare`);
+  const rest = raw.rest === undefined ? 10 : pause(raw.rest, `План "${id}", rest`);
+  const prepare = raw.prepare === undefined ? 5 : pause(raw.prepare, `План "${id}", prepare`);
 
   const items = raw.exercises.map((it: Record<string, unknown>, i: number): PlanItem => {
     const where = `План "${id}", упражнение ${i + 1}`;
@@ -78,7 +86,8 @@ export function loadPlan(id: string): Plan {
         period: it.period === undefined ? def.period : seconds(it.period, `${where}, period`),
       },
       seconds: seconds(it.seconds, `${where}, seconds`),
-      rest: it.rest === undefined ? (i === 0 ? prepare : rest) : seconds(it.rest, `${where}, rest`),
+      // Своя пауза упражнения действует только перед ним; без неё — общая (перед первым — подготовка).
+      rest: it.rest === undefined ? (i === 0 ? prepare : rest) : pause(it.rest, `${where}, rest`),
     };
   });
   return { name: typeof raw.name === 'string' ? raw.name : id, items };

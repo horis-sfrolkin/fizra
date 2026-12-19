@@ -10,22 +10,21 @@
   <canvas id="scene"></canvas>
 
   <header class="hud-top">
-    <div class="phase" id="phase">Зарядка</div>
     <div class="title" id="title"></div>
-    <div class="next" id="next"></div>
+    <div class="error" id="error"></div>
   </header>
 
-  <div class="timer" id="timer">0:00</div>
+  <div class="total" id="total" title="Осталось до конца зарядки">0:00</div>
 
   <ol class="program" id="program"></ol>
 
   <footer class="hud-bottom">
     <div class="bar"><div class="bar-fill" id="bar"></div></div>
-    <div class="controls">
-      <button id="prev" title="Назад">⏮</button>
-      <button id="play" class="primary">Старт</button>
-      <button id="skip" title="Пропустить">⏭</button>
-      <button id="sound" title="Голос и сигналы">🔊</button>
+    <div class="controls-row">
+      <div class="controls">
+        <button id="play" class="primary">Старт</button>
+      </div>
+      <div class="timer" id="timer" title="Осталось до конца упражнения">0:00</div>
     </div>
   </footer>
 

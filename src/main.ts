@@ -1,7 +1,7 @@
 import { FigureView } from './figure';
 import { loadPlan, singleExercisePlan, type Plan } from './plan';
 import { samplePose, type Exercise } from './skeleton';
-import { beep, say, setSoundEnabled, stopSpeech, unlockSound } from './voice';
+import { beep, say, stopSpeech, unlockSound } from './voice';
 
 interface Step {
   kind: 'rest' | 'work';
@@ -16,7 +16,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 /** Показывает причину, по которой приложение не может запуститься. */
 function fail(title: string, error: unknown, hint?: string): never {
   $('title').textContent = title;
-  $('next').textContent = hint ?? (error instanceof Error ? error.message : String(error));
+  $('error').textContent = hint ?? (error instanceof Error ? error.message : String(error));
   throw error;
 }
 
@@ -37,7 +37,8 @@ try {
 document.body.classList.toggle('preview', previewId !== null);
 const steps: Step[] = [];
 program.items.forEach((it, item) => {
-  steps.push({ kind: 'rest', exercise: it.exercise, seconds: it.rest, item });
+  // Нулевая пауза шага не создаёт: упражнение начинается сразу после предыдущего.
+  if (it.rest > 0) steps.push({ kind: 'rest', exercise: it.exercise, seconds: it.rest, item });
   steps.push({ kind: 'work', exercise: it.exercise, seconds: it.seconds, item });
 });
 const totalSeconds = steps.reduce((s, st) => s + st.seconds, 0);
@@ -48,13 +49,11 @@ try {
 } catch (e) {
   fail('Нужен WebGL', e, 'Включите аппаратное ускорение в настройках браузера и обновите страницу.');
 }
-const phaseEl = $('phase');
 const titleEl = $('title');
-const nextEl = $('next');
 const timerEl = $('timer');
 const barEl = $('bar');
 const playBtn = $<HTMLButtonElement>('play');
-const soundBtn = $<HTMLButtonElement>('sound');
+const totalEl = $('total');
 const listEl = $('program');
 
 listEl.innerHTML = program.items
@@ -67,7 +66,10 @@ let running = false;
 let started = false;
 let finished = false;
 let animTime = 0;
-let soundOn = true;
+/** Номер упражнения, название которого голос уже объявил. */
+let announcedItem = -1;
+/** Первая фраза после запуска звучит с задержкой, чтобы звуковое устройство успело включиться. */
+let firstPhrase = true;
 let wakeLock: WakeLockSentinel | undefined;
 
 function enter(i: number): void {
@@ -75,14 +77,17 @@ function enter(i: number): void {
   const step = steps[i];
   remaining = step.seconds;
   animTime = 0;
+  const wakeUp = firstPhrase ? 600 : 0;
+  firstPhrase = false;
   if (step.kind === 'work') {
     beep(true);
-    say('Начали', 450);
+    // После паузы звучит "Начали"; если название ещё не объявлялось (паузы не было или упражнение
+    // выбрано в списке), вместо этого называется само упражнение.
+    say(announcedItem === step.item ? 'Начали' : step.exercise.name, Math.max(wakeUp, 450));
   } else {
-    // Перед самой первой фразой — пауза, чтобы звуковое устройство успело включиться.
-    if (i === 0) say(`Приготовьтесь. ${step.exercise.name}`, 600);
-    else say(`Отдых. Далее: ${step.exercise.name}`);
+    say(i === 0 ? `Приготовьтесь. ${step.exercise.name}` : `Далее: ${step.exercise.name}`, wakeUp);
   }
+  announcedItem = step.item;
 }
 
 function finish(): void {
@@ -115,6 +120,7 @@ playBtn.addEventListener('click', () => {
     started = true;
     finished = false;
     running = true;
+    announcedItem = -1;
     enter(0);
     void keepScreenOn();
   } else {
@@ -123,16 +129,35 @@ playBtn.addEventListener('click', () => {
     else stopSpeech();
   }
 });
-$('skip').addEventListener('click', () => go(index + 1));
-$('prev').addEventListener('click', () => go(index - 1));
-soundBtn.addEventListener('click', () => {
-  soundOn = !soundOn;
-  setSoundEnabled(soundOn);
-  soundBtn.classList.toggle('off', !soundOn);
+// Пробел ставит зарядку на паузу и возобновляет её, где бы ни был фокус.
+// Обычное действие пробела (нажатие кнопки в фокусе, прокрутка) отменяется, чтобы не сработать дважды.
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || previewId !== null) return;
+  e.preventDefault();
+  if (!e.repeat) playBtn.click();
+});
+document.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') e.preventDefault();
+});
+// Нажатие на упражнение в списке сразу начинает его — в том числе уже пройденное и до старта зарядки.
+listEl.addEventListener('click', (e) => {
+  const li = (e.target as HTMLElement).closest('li');
+  if (!li) return;
+  const item = [...listEl.children].indexOf(li);
+  unlockSound();
+  started = true;
+  finished = false;
+  running = true;
+  announcedItem = -1;
+  enter(steps.findIndex((st) => st.kind === 'work' && st.item === item));
+  void keepScreenOn();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && running) void keepScreenOn();
 });
+
+/** За сколько секунд до конца упражнения голос называет оставшееся время. */
+const COUNTDOWN_MARKS = [60, 45, 30, 15, 5, 4, 3, 2, 1];
 
 function tick(dt: number): void {
   if (!running) return;
@@ -142,8 +167,9 @@ function tick(dt: number): void {
   const after = Math.ceil(remaining);
   if (after < before) {
     const step = steps[index];
-    if (step.kind === 'work' && after === 10 && step.seconds >= 20) say('Осталось 10 секунд');
-    if (after >= 1 && after <= 3) beep();
+    // Во время упражнения называется только число секунд, оставшихся до конца.
+    // Отсчёт голосом идёт только во время упражнения; отдых проходит без сигналов.
+    if (step.kind === 'work' && COUNTDOWN_MARKS.includes(after)) say(String(after));
   }
   if (remaining <= 0) go(index + 1);
 }
@@ -162,19 +188,17 @@ function draw(): void {
   const secs = finished ? 0 : Math.max(0, Math.ceil(remaining));
   setText(timerEl, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
   timerEl.classList.toggle('ending', started && !finished && secs <= 3);
+  // Секунды показываются только во время упражнения: в отдыхе и до старта таймера на экране нет.
+  timerEl.hidden = !started || finished || step.kind !== 'work';
 
-  let phase = program.name;
-  if (finished) phase = 'Готово';
-  else if (started) phase = step.kind === 'work' ? 'Выполняем' : index === 0 ? 'Приготовьтесь' : 'Отдых';
-  setText(phaseEl, phase);
-  setClass(phaseEl, `phase ${started && !finished ? step.kind : ''}`);
   setText(titleEl, finished ? 'Зарядка окончена' : step.exercise.name);
-  const upcoming = steps[index + 2];
-  setText(nextEl, !finished && upcoming ? `Далее: ${upcoming.exercise.name}` : '');
 
   let done = finished ? totalSeconds : step.seconds - remaining;
   if (!finished) for (let i = 0; i < index; i++) done += steps[i].seconds;
   barEl.style.width = `${started ? (done / totalSeconds) * 100 : 0}%`;
+  // Сколько осталось до конца всей зарядки, вместе с паузами.
+  const left = Math.max(0, Math.ceil(totalSeconds - (started ? done : 0)));
+  setText(totalEl, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
 
   setText(playBtn, finished ? 'Заново' : !started ? 'Старт' : running ? 'Пауза' : 'Продолжить');
   [...listEl.children].forEach((li, i) => {
@@ -183,7 +207,10 @@ function draw(): void {
 
   // До старта и во время отдыха человечек показывает предстоящее упражнение.
   const ex = step.exercise;
-  view.render(samplePose(ex, (animTime / ex.period) % 1), ex.props);
+  // Цветной человечек — только пока упражнение выполняется; до старта, на паузе, в отдыхе и после
+  // окончания он серый. В режиме просмотра одного упражнения он цветной всегда.
+  const resting = previewId === null && (!running || step.kind === 'rest');
+  view.render(samplePose(ex, (animTime / ex.period) % 1), ex.props, resting);
 }
 
 let last = performance.now();

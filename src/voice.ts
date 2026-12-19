@@ -1,7 +1,6 @@
 // Голосовые подсказки и звуковые сигналы.
 // Звук — необязательная часть: любая его ошибка не должна останавливать зарядку.
 
-let enabled = true;
 let audio: AudioContext | undefined;
 
 function quietly(action: () => void): void {
@@ -36,11 +35,6 @@ export function stopSpeech(): void {
   quietly(() => window.speechSynthesis?.cancel());
 }
 
-export function setSoundEnabled(on: boolean): void {
-  enabled = on;
-  if (!on) stopSpeech();
-}
-
 /** Вызывать из обработчика нажатия: браузеры разрешают звук только после действия пользователя. */
 export function unlockSound(): void {
   quietly(() => {
@@ -66,7 +60,6 @@ let pending: number | undefined;
  */
 export function say(text: string, delay = 0): void {
   clearTimeout(pending);
-  if (!enabled) return;
   quietly(() => {
     const synth = window.speechSynthesis;
     if (!synth) return;
@@ -92,7 +85,7 @@ export function say(text: string, delay = 0): void {
 }
 
 export function beep(high = false): void {
-  if (!enabled || !audio) return;
+  if (!audio) return;
   const ctx = audio;
   quietly(() => {
     const osc = ctx.createOscillator();

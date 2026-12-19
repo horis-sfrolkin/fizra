@@ -4,8 +4,20 @@ import { BONES, JOINTS, type Joint, type Pose, type Prop } from './skeleton';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Половина толщины туловища (спереди назад). */
+/** Цвета человечка: обычные и серые на время отдыха, когда он только показывает следующее упражнение. */
+const COLORS = { body: 0x5fb4ff, head: 0xffc861, restBody: 0x8a93a0, restHead: 0xb3b9c3 };
+
+/** Вертикальный угол обзора камеры на широком экране, градусы. */
+const BASE_FOV = 40;
+/** Экран уже этого соотношения сторон считается узким: обзор по ширине дальше не сужается. */
+const MIN_ASPECT = 1.25;
+
+/** Половина толщины туловища (спереди назад) в тазу и на пояснице. */
 const TORSO_HALF_DEPTH = 0.05;
+/** Радиус шеи. */
+const NECK_RADIUS = 0.055;
+/** Половина толщины туловища вверху, у плеч: чуть больше радиуса шеи, чтобы шея не выступала наружу. */
+const SHOULDER_HALF_DEPTH = NECK_RADIUS + 0.002;
 /** Половина ширины туловища на уровне таза, поясницы и плеч: в плечах шире, чем в тазу. */
 const HALF_WIDTH = { pelvis: 0.14, waist: 0.16, neck: 0.21 };
 
@@ -74,8 +86,9 @@ class Plate {
     depth: THREE.Vector3,
     outward: THREE.Vector3,
     halfWidth: number,
+    halfDepth: number,
   ): void {
-    const d = TORSO_HALF_DEPTH;
+    const d = halfDepth;
     CAP_ANGLES.forEach((angle, i) => {
       const ring = reversed ? first + CAP_ANGLES.length - 1 - i : first + i;
       const c = center.clone().addScaledVector(outward, d * Math.sin(angle));
@@ -94,13 +107,16 @@ class Plate {
 export class FigureView {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+  private camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 50);
   private controls: OrbitControls;
   private joints = new Map<Joint, THREE.Mesh>();
   private bones: THREE.Mesh[] = [];
   private props = new THREE.Group();
   private shownProps?: Prop[];
   private propMaterial = new THREE.MeshStandardMaterial({ color: 0x7d8796, roughness: 0.8 });
+  private bodyMaterials: THREE.MeshStandardMaterial[] = [];
+  private headMaterial!: THREE.MeshStandardMaterial;
+  private resting = false;
   private lowerTorso!: Plate;
   private upperTorso!: Plate;
   private a = new THREE.Vector3();
@@ -112,7 +128,9 @@ export class FigureView {
     this.renderer.shadowMap.enabled = true;
     this.scene.background = new THREE.Color(0x10141c);
 
-    this.camera.position.set(2.6, 1.5, 3.6);
+    // Камера неподвижна; расстояние подобрано так, чтобы в кадр помещались и упражнения лёжа,
+    // и подтягивания на перекладине.
+    this.camera.position.set(2.15, 1.5, 2.97);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.target.set(0, 0.9, 0);
     this.controls.enablePan = false;
@@ -142,8 +160,8 @@ export class FigureView {
     grid.position.y = 0.001;
     this.scene.add(grid);
 
-    const body = new THREE.MeshStandardMaterial({ color: 0x5fb4ff, roughness: 0.55 });
-    const accent = new THREE.MeshStandardMaterial({ color: 0xffc861, roughness: 0.55 });
+    const body = new THREE.MeshStandardMaterial({ color: COLORS.body, roughness: 0.55 });
+    const accent = new THREE.MeshStandardMaterial({ color: COLORS.head, roughness: 0.55 });
     const sphere = new THREE.SphereGeometry(1, 20, 14);
     const cylinder = new THREE.CylinderGeometry(1, 1, 1, 14);
 
@@ -151,7 +169,7 @@ export class FigureView {
       // Шариков в суставах нет: сфера лишь скругляет стык и торец, она той же толщины, что и кость.
       const r =
         j === 'head' ? 0.11
-        : j === 'neck' ? 0.055
+        : j === 'neck' ? NECK_RADIUS
         : j.startsWith('toe') || j.startsWith('ankle') ? 0.045
         : 0.04;
       const m = new THREE.Mesh(sphere, j === 'head' ? accent : body);
@@ -165,7 +183,7 @@ export class FigureView {
     for (const [from, to] of BONES) {
       const m = new THREE.Mesh(cylinder, body);
       m.userData.radius =
-        to === 'head' ? 0.055
+        to === 'head' ? NECK_RADIUS
         : from === 'pelvis' || from === 'neck' ? TORSO_HALF_DEPTH
         : to.startsWith('toe') ? 0.045
         : 0.04;
@@ -177,13 +195,15 @@ export class FigureView {
     }
 
     const flat = new THREE.MeshStandardMaterial({
-      color: 0x5fb4ff,
+      color: COLORS.body,
       roughness: 0.55,
       side: THREE.DoubleSide,
     });
     this.lowerTorso = new Plate(flat, CAP_ANGLES.length + 1);
     this.upperTorso = new Plate(flat, CAP_ANGLES.length + 1);
     this.scene.add(this.lowerTorso.mesh, this.upperTorso.mesh, this.props);
+    this.bodyMaterials = [body, flat];
+    this.headMaterial = accent;
 
     window.addEventListener('resize', () => this.resize());
     this.resize();
@@ -194,6 +214,10 @@ export class FigureView {
     const h = this.canvas.clientHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    // На узком (вертикальном) экране угол обзора расширяется, чтобы человечек лёжа помещался по ширине.
+    const base = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
+    const widen = Math.max(1, MIN_ASPECT / this.camera.aspect);
+    this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(base * widen));
     this.camera.updateProjectionMatrix();
   }
 
@@ -218,11 +242,11 @@ export class FigureView {
     const up = neck.clone().sub(waist).normalize();
     const n = CAP_ANGLES.length;
     // Нижний элемент: скруглённый край у таза, затем сечение на пояснице.
-    this.lowerTorso.setCap(0, false, pelvis, hips, atPelvis, down, HALF_WIDTH.pelvis);
+    this.lowerTorso.setCap(0, false, pelvis, hips, atPelvis, down, HALF_WIDTH.pelvis, TORSO_HALF_DEPTH);
     this.lowerTorso.setRing(n, waist, middle, atWaist, HALF_WIDTH.waist, TORSO_HALF_DEPTH);
     // Верхний элемент: сечение на пояснице, затем скруглённый край у плеч.
     this.upperTorso.setRing(0, waist, middle, atWaist, HALF_WIDTH.waist, TORSO_HALF_DEPTH);
-    this.upperTorso.setCap(1, true, neck, shoulders, atNeck, up, HALF_WIDTH.neck);
+    this.upperTorso.setCap(1, true, neck, shoulders, atNeck, up, HALF_WIDTH.neck, SHOULDER_HALF_DEPTH);
     this.lowerTorso.update();
     this.upperTorso.update();
   }
@@ -244,8 +268,16 @@ export class FigureView {
     }
   }
 
-  /** Ставит человечка в позу и рисует кадр; props — предметы текущего упражнения. */
-  render(pose: Pose, props?: Prop[]): void {
+  /**
+   * Ставит человечка в позу и рисует кадр; props — предметы текущего упражнения,
+   * resting — упражнение сейчас не выполняется (отдых, пауза, до старта): человечек серый.
+   */
+  render(pose: Pose, props?: Prop[], resting = false): void {
+    if (resting !== this.resting) {
+      this.resting = resting;
+      for (const m of this.bodyMaterials) m.color.setHex(resting ? COLORS.restBody : COLORS.body);
+      this.headMaterial.color.setHex(resting ? COLORS.restHead : COLORS.head);
+    }
     this.showProps(props);
     for (const j of JOINTS) this.joints.get(j)!.position.fromArray(pose[j]);
     BONES.forEach(([from, to], i) => {

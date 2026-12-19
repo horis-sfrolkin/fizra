@@ -18,6 +18,8 @@ export interface ExerciseSpec {
   pinHands?: boolean;
   /** Прыжок: высота над полом в метрах в момент phase (см. Exercise.lift). */
   lift?: (phase: number) => number;
+  /** Развернуть человечка на 180 градусов вокруг вертикали (см. Exercise.turn). */
+  turn?: boolean;
   /** Сдвиг человечка вместе с предметами по сцене, метры: чтобы всё упражнение было в центре кадра. */
   offset?: Vec3;
   /** Неподвижные предметы на сцене, например опора для ног; координаты — до сдвига offset. */
@@ -48,6 +50,7 @@ export function defineExercise(spec: ExerciseSpec): ExerciseDef {
     anchor: spec.anchor ?? 'feet',
     pinHands: spec.pinHands,
     lift: spec.lift,
+    turn: spec.turn,
     offset: spec.offset,
     props: spec.props?.map((p) => ({ ...p, from: add(p.from, offset), to: add(p.to, offset) })),
     keyframes: (spec.poses ?? []).map(({ t, through, ...pose }) => ({ t, through, pose: buildPose(pose) })),

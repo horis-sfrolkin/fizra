@@ -27,40 +27,44 @@ html, body {
   pointer-events: none;
 }
 
-.phase {
-  font-size: 14px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #8fa3c0;
-}
-
-.phase.work { color: #6ee7a0; }
-.phase.rest { color: #ffc861; }
-
 .title {
   font-size: clamp(26px, 5vw, 44px);
   font-weight: 700;
   margin-top: 4px;
 }
 
-.next {
+/* Причина, по которой приложение не запустилось (ошибка в плане, нет WebGL). */
+.error {
   font-size: 15px;
-  color: #8fa3c0;
-  margin-top: 4px;
-  min-height: 1.3em;
+  color: #ffc861;
+  margin-top: 6px;
 }
 
-.timer {
+/* Сколько осталось до конца всей зарядки. */
+.total {
   position: fixed;
   right: 24px;
+  top: max(12px, env(safe-area-inset-top));
+  font-size: clamp(32px, 5vw, 64px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: #8fa3c0;
+  pointer-events: none;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+}
+
+/* Секунды текущего упражнения: под полосой прогресса, справа от кнопок. */
+.timer {
+  position: absolute;
+  right: 0;
   top: 50%;
   transform: translateY(-50%);
-  font-size: clamp(56px, 13vw, 140px);
+  font-size: clamp(40px, 6vw, 64px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   pointer-events: none;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
 }
 
 .timer.ending { color: #ff7a6b; }
@@ -68,19 +72,24 @@ html, body {
 .program {
   position: fixed;
   left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: max(12px, env(safe-area-inset-top));
   margin: 0;
   padding: 10px 14px 10px 34px;
-  max-height: 60vh;
+  max-width: 270px;
+  /* Вся высота экрана до полосы прогресса и кнопки внизу. */
+  max-height: calc(100vh - max(12px, env(safe-area-inset-top)) - 96px);
+  /* Длинный список прокручивается, но полоса прокрутки не показывается никогда. */
   overflow: auto;
-  background: rgba(16, 20, 28, 0.6);
-  border-radius: 12px;
+  scrollbar-width: none;
   font-size: 14px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
   color: #8fa3c0;
 }
 
-.program li { padding: 3px 0; }
+/* Отступы побольше, чтобы по строке было легко попасть пальцем. */
+.program li { padding: 8px 0; cursor: pointer; line-height: 1.25; }
+.program::-webkit-scrollbar { display: none; }
+.program li:hover { color: #f2f4f8; }
 .program li.done { text-decoration: line-through; opacity: 0.55; }
 .program li.current { color: #f2f4f8; font-weight: 600; }
 .program span { margin-left: 8px; opacity: 0.7; }
@@ -106,11 +115,15 @@ html, body {
   background: #6ee7a0;
 }
 
+.controls-row {
+  position: relative;
+  margin-top: 14px;
+}
+
 .controls {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
-  margin-top: 14px;
 }
 
 button {
@@ -127,14 +140,23 @@ button {
 button:hover { background: rgba(255, 255, 255, 0.18); }
 button.primary { background: #2f9e62; min-width: 160px; font-weight: 600; }
 button.primary:hover { background: #38b671; }
-button.off { opacity: 0.45; }
 
-@media (max-width: 640px) {
-  .program { display: none; }
-  .timer { top: auto; bottom: 120px; right: 50%; transform: translateX(50%); }
+/* На широком экране название стоит по центру между списком упражнений слева и таймером справа. */
+@media (min-width: 900px) {
+  .hud-top { padding-left: 300px; padding-right: 300px; }
+}
+
+/* На узком экране название занимает всю ширину, а список и общее время стоят под ним. */
+@media (max-width: 899px) {
+  .program { top: 92px; left: 8px; max-width: 58vw; max-height: calc(100vh - 92px - 96px); font-size: 13px; }
+  .total { top: 92px; right: 12px; }
+  .timer { font-size: 36px; }
 }
 
 /* Просмотр одного упражнения (?exercise=...): только человечек и название. */
 .preview .timer,
+.preview .total,
 .preview .program,
 .preview .hud-bottom { display: none; }
+
+.timer[hidden] { display: none; }
