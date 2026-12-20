@@ -85,7 +85,7 @@ export function say(text: string, delay = 0): void {
           // Высота и темп подобраны на слух под голос "Google русский".
           u.pitch = 1;
           u.rate = 1.1;
-          u.volume = 1.5;
+          u.volume = 1;
           synth.speak(u);
         }),
       Math.max(delay, busy ? 250 : 0),
