@@ -158,7 +158,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /** За сколько секунд до конца упражнения голос называет оставшееся время. */
-const COUNTDOWN_MARKS = [60, 45, 30, 15, 5, 4, 3, 2, 1];
+const COUNTDOWN_MARKS = [60, 30, 15, 5, 4, 3, 2, 1];
 
 function tick(dt: number): void {
   if (!running) return;

@@ -64,6 +64,4 @@ exercises:
     seconds: 20
 
   - exercise: pullups
-    seconds: 30
-  - exercise: horseman
-    seconds: 60
+    seconds: 45
