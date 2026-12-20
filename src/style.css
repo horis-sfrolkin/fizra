@@ -40,11 +40,12 @@ html, body {
   margin-top: 6px;
 }
 
-/* Сколько осталось до конца всей зарядки. */
+/* Сколько осталось до конца всей зарядки: под полосой прогресса, справа от кнопок. */
 .total {
-  position: fixed;
-  right: 24px;
-  top: max(12px, env(safe-area-inset-top));
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   font-size: clamp(32px, 5vw, 64px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -54,12 +55,11 @@ html, body {
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
 }
 
-/* Секунды текущего упражнения: под полосой прогресса, справа от кнопок. */
+/* Секунды текущего упражнения: в правом верхнем углу. */
 .timer {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  position: fixed;
+  right: 24px;
+  top: max(12px, env(safe-area-inset-top));
   font-size: clamp(40px, 6vw, 64px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -75,7 +75,6 @@ html, body {
   top: max(12px, env(safe-area-inset-top));
   margin: 0;
   padding: 10px 14px 10px 34px;
-  max-width: 350px;
   /* Вся высота экрана до полосы прогресса и кнопки внизу. */
   max-height: calc(100vh - max(12px, env(safe-area-inset-top)) - 96px);
   /* Длинный список прокручивается, но полоса прокрутки не показывается никогда. */
@@ -146,11 +145,10 @@ button.primary:hover { background: #38b671; }
   .hud-top { padding-left: 380px; padding-right: 380px; }
 }
 
-/* На узком экране название занимает всю ширину, а список и общее время стоят под ним. */
+/* На узком экране название занимает всю ширину, а список и секунды упражнения стоят под ним. */
 @media (max-width: 1099px) {
-  .program { top: 92px; left: 8px; max-width: 66vw; max-height: calc(100vh - 92px - 96px); font-size: 13px; }
-  .total { top: 92px; right: 12px; }
-  .timer { font-size: 36px; }
+  .program { top: 92px; left: 8px; max-height: calc(100vh - 92px - 96px); font-size: 13px; }
+  .timer { top: 92px; right: 12px; font-size: 36px; }
 }
 
 /* Просмотр одного упражнения (?exercise=...): только человечек и название. */
